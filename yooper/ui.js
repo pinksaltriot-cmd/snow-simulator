@@ -477,6 +477,7 @@ window.YOOPER.UI = Object.assign(window.YOOPER.UI || {}, {
   "Rain-Sleet Mix": "Rain an' Sleet Mix",
   "Rain-Snow Mix": "Rain an' Snow Mix",
   "Sleet-Snow Mix": "Sleet an' Snow Mix",
+  "Sleet-Slush Mix": "Sleet an' Slush, Da Sloppy Kind",
   "Rain-Sleet-Snow Mix": "Rain, Sleet an' Snow, Da Whole Works",
   "Ice / Freezing Rain": "Ice / Freezin' Rain",
   "Thundersnow": "Thundersnow, Holy Wah",

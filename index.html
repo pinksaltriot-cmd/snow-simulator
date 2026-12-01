@@ -474,6 +474,7 @@
   .tl-rainsnow { color: #7dd3fc; }
   .tl-sleetsnow { color: #fde68a; }
   .tl-rainsleetsnow { color: #f9a8d4; }
+  .tl-sleetslush { color: #99e2d0; }
   .tl-rain { color: #6ee7b7; }
   .tl-snowgrains { color: #bfdbfe; }
   .tl-hail { color: #e5e7eb; }
@@ -871,7 +872,7 @@
 <div class="container">
   <div style="text-align:right;margin-bottom:-6px"><span id="grandBadge" class="grand-badge" style="display:none" title="Beat all five Storm Architect levels">🏅 Grand Architect of Storms</span> <button type="button" id="challengeBtn" class="btn-clear">🏆 Challenge</button> <button type="button" id="holidayToggle" class="btn-clear" data-noyoop aria-pressed="false">🎄 Holiday</button> <button type="button" id="langToggle" class="btn-clear" data-noyoop>🗣️ Yoopanese</button></div>
   <h1 id="appTitle">Snow Event Profile Maker 4.0.0</h1>
-  <p class="subtitle" style="opacity:0.45;font-size:0.78rem;margin-bottom:6px">18006 lines of code</p>
+  <p class="subtitle" style="opacity:0.45;font-size:0.78rem;margin-bottom:6px">18034 lines of code</p>
   <p class="subtitle">Powered by real NOAA RSI methodology with location-based impact scaling</p>
 
   <div class="card">
@@ -2810,26 +2811,26 @@ function getResilienceLabel(annualSnow, lat) {
 // content and crystal structure: powder (dry, fluffy, won't pack), snowball
 // (classic near-freezing packing snow), and slush (wet, heavy, half-melted).
 const PRECIP_TYPES = ['snowball', 'powder', 'slush', 'ice', 'sleet', 'rain',
-  'rainsleet', 'rainsnow', 'sleetsnow', 'rainsleetsnow',
+  'rainsleet', 'rainsnow', 'sleetsnow', 'sleetslush', 'rainsleetsnow',
   'snowgrains', 'hail', 'thunderstorm', 'thundersnow', 'fog', 'haze', 'mist', 'drizzle', 'tornado'];
 const PRECIP_LABELS = {
   snowball: 'Snowball Snow', powder: 'Powder', slush: 'Slush',
   ice: 'Ice / Freezing Rain', sleet: 'Sleet', rain: 'Rain',
-  rainsleet: 'Rain-Sleet Mix', rainsnow: 'Rain-Snow Mix', sleetsnow: 'Sleet-Snow Mix', rainsleetsnow: 'Rain-Sleet-Snow Mix',
+  rainsleet: 'Rain-Sleet Mix', rainsnow: 'Rain-Snow Mix', sleetsnow: 'Sleet-Snow Mix', sleetslush: 'Sleet-Slush Mix', rainsleetsnow: 'Rain-Sleet-Snow Mix',
   snowgrains: 'Snow Grains', hail: 'Hail', thunderstorm: 'Thunderstorm', thundersnow: 'Thundersnow',
   fog: 'Fog', haze: 'Haze', mist: 'Mist', drizzle: 'Drizzle', tornado: 'Tornado'
 };
 const PRECIP_ICONS  = {
   snowball: '\u2603\uFE0F', powder: '\u2744\uFE0F', slush: '\u2744\uFE0F\u{1F4A7}',
   ice: '\u{1F9CA}', sleet: '\u26C8\uFE0F', rain: '\u{1F327}\uFE0F',
-  rainsleet: '\u{1F327}\uFE0F\u26C8\uFE0F', rainsnow: '\u{1F327}\uFE0F\u2744\uFE0F', sleetsnow: '\u26C8\uFE0F\u2744\uFE0F', rainsleetsnow: '\u{1F327}\uFE0F\u26C8\uFE0F\u2744\uFE0F',
+  rainsleet: '\u{1F327}\uFE0F\u26C8\uFE0F', rainsnow: '\u{1F327}\uFE0F\u2744\uFE0F', sleetsnow: '\u26C8\uFE0F\u2744\uFE0F', sleetslush: '\u26C8\uFE0F\u{1F4A7}', rainsleetsnow: '\u{1F327}\uFE0F\u26C8\uFE0F\u2744\uFE0F',
   snowgrains: '\u{1F328}\uFE0F', hail: '\u26AA', thunderstorm: '\u{1F329}\uFE0F', thundersnow: '\u26A1\u2744\uFE0F',
   fog: '\u{1F32B}\uFE0F', haze: '\u{1F301}', mist: '\u{1F4A7}', drizzle: '\u{1F326}\uFE0F', tornado: '\u{1F32A}\uFE0F'
 };
 const PRECIP_COLORS = {
   snowball: '#93c5fd', powder: '#e0f2fe', slush: '#38bdf8',
   ice: '#c084fc', sleet: '#fbbf24', rain: '#6ee7b7',
-  rainsleet: '#bef264', rainsnow: '#7dd3fc', sleetsnow: '#fde68a', rainsleetsnow: '#f9a8d4',
+  rainsleet: '#bef264', rainsnow: '#7dd3fc', sleetsnow: '#fde68a', sleetslush: '#99e2d0', rainsleetsnow: '#f9a8d4',
   snowgrains: '#bfdbfe', hail: '#e5e7eb', thunderstorm: '#f87171', thundersnow: '#f0abfc',
   fog: '#9ca3af', haze: '#d6d3d1', mist: '#a5f3fc', drizzle: '#5eead4', tornado: '#c026d3'
 };
@@ -2841,14 +2842,15 @@ const SNOW_VARIETIES = ['snowball', 'powder', 'slush'];
 // Mixed precipitation: one phase that fell as two or three types at once. The
 // amount is inches on the ground. MIX_PARTS splits a mix back into its parts
 // wherever code tallies by kind (composition, "is there snow here?").
-const MIX_TYPES = ['rainsleet', 'rainsnow', 'sleetsnow', 'rainsleetsnow'];
+const MIX_TYPES = ['rainsleet', 'rainsnow', 'sleetsnow', 'sleetslush', 'rainsleetsnow'];
 const MIX_PARTS = {
   rainsleet:     { rain: 0.5, sleet: 0.5 },
   rainsnow:      { rain: 0.5, snowball: 0.5 },
   sleetsnow:     { sleet: 0.5, snowball: 0.5 },
+  sleetslush:    { sleet: 0.5, slush: 0.5 },
   rainsleetsnow: { rain: 1 / 3, sleet: 1 / 3, snowball: 1 / 3 }
 };
-const SNOWY_MIXES = MIX_TYPES.filter(t => MIX_PARTS[t].snowball);
+const SNOWY_MIXES = MIX_TYPES.filter(t => SNOW_VARIETIES.some(v => MIX_PARTS[t][v]));
 
 // Aliases for retired type names. The old generic 'snow' becomes snowball snow,
 // which is what people mean when they just say "snow". Applied wherever a type
@@ -2873,6 +2875,7 @@ const PRECIP_MULTIPLIERS = {
   ice: 8.0, sleet: 2.5, rain: 0.0,
   // Mixes blend their parts: rain washes impact out, sleet sets snow into a crust.
   rainsnow: 0.6, rainsleet: 1.0, sleetsnow: 1.8, rainsleetsnow: 1.2,
+  sleetslush: 1.65,   // Jill: 1.5 × snowball snow — wet slush with pellets, heavier than either alone on the roads
   snowgrains: 0.3, hail: 0.0, thunderstorm: 0.0, thundersnow: 3.0,
   fog: 0.0, haze: 0.0, mist: 0.0, drizzle: 0.0, tornado: 0.0  // tornado impact is exponential (see tornadoEquiv), not linear per unit
 };
@@ -3015,6 +3018,7 @@ const PACKABILITY = {
   ice:         0.25,   // hopeless as ammo, superb as fortification armor
   sleet:       0.20,   // brutal ammunition, structurally worthless
   sleetsnow:   0.60,   // snow bound with pellets: packs, but crunchy
+  sleetslush:  0.22,   // wet slop with grit in it: barely better than sleet (Jill)
   rainsnow:    0.40,   // waterlogged, sloppy like slush
   rainsleetsnow: 0.30, // a wet mess with grit in it
   rainsleet:   0.10,   // soaked pellets; barely holds a shape
@@ -4399,7 +4403,7 @@ function getFrost(T, rh, windSpeed, sky) {
    surfaces (rain, drizzle, freezing rain, sleet or slush, or 85%+ humidity).
    Bigger drops lock the water in faster and hit harder. */
 const FLASH_WET_TYPES = ['rain', 'drizzle', 'thunderstorm', 'ice', 'sleet', 'slush', 'mist',
-  'rainsleet', 'rainsnow', 'rainsleetsnow'];
+  'rainsleet', 'rainsnow', 'rainsleetsnow', 'sleetslush'];
 function getFlashFreeze(c) {
   const before = c.tempBefore, T = c.hasStormTemp ? c.stormTemp : null;
   if (before === null || before === undefined || isNaN(before) || T === null || T === undefined || isNaN(T)) return null;
@@ -6987,7 +6991,7 @@ function classifyStormType(cityList) {
       else if (SNOW_VARIETIES.includes(p.type)) totalSnowAmt += p.amount;
       else if (MIX_PARTS[p.type]) {
         const m = MIX_PARTS[p.type];
-        totalSnowAmt += p.amount * (m.snowball || 0);
+        totalSnowAmt += p.amount * ((m.snowball || 0) + (m.slush || 0));
         totalSleetAmt += p.amount * (m.sleet || 0);
         totalRainAmt += p.amount * (m.rain || 0);
       }
@@ -8451,7 +8455,7 @@ function seasonalNormalTemp(lat, lon, annualSnow, date) {
 const SWE_RATIO = {
   powder: 15, snowgrains: 12, snowball: 10, thundersnow: 8,
   slush: 5, sleet: 3, ice: 1.5,
-  rainsnow: 6, sleetsnow: 5, rainsleetsnow: 4, rainsleet: 2.5
+  rainsnow: 6, sleetsnow: 5, sleetslush: 4, rainsleetsnow: 4, rainsleet: 2.5
 };
 
 // Melt clock per type, as a fraction of real time. Slush is a ripe pack —
@@ -8460,8 +8464,8 @@ const SWE_RATIO = {
 // little mass and a huge surface, so it goes a bit early too. A rate
 // multiplier cannot do this: a pack waiting out a cold spell melts on the day
 // it warms whatever its rate, so the clock itself has to run faster.
-// Mixes with rain in them are wet, ripe packs too; sleet-snow sets hard and keeps.
-const MELT_CLOCK = { powder: 0.8, slush: 0.5, rainsnow: 0.6, rainsleet: 0.6, rainsleetsnow: 0.7 };
+// Mixes with rain or slush in them are wet, ripe packs too; sleet-snow sets hard and keeps.
+const MELT_CLOCK = { powder: 0.8, slush: 0.5, rainsnow: 0.6, rainsleet: 0.6, rainsleetsnow: 0.7, sleetslush: 0.7 };
 // For melt only, slush carries the water of snowball snow (10:1), not its
 // physical 5:1 — otherwise half the clock still loses to snowball snow.
 const MELT_SWE_RATIO = Object.assign({}, SWE_RATIO, { slush: 10 });
@@ -8567,7 +8571,7 @@ const TIER_HORIZON = {
 const PHASE_TEMP_BIAS = {
   powder: -8, snowgrains: -6, thundersnow: -2, snowball: -2,
   ice: 0, sleet: 3, slush: 5, rain: 8,
-  sleetsnow: 1, rainsleetsnow: 3, rainsnow: 4, rainsleet: 5
+  sleetsnow: 1, rainsleetsnow: 3, sleetslush: 4, rainsnow: 4, rainsleet: 5
 };
 
 function phaseTempBias(phases) {
@@ -17868,7 +17872,7 @@ window.__snowTests.push((t, approx) => {
   });
 });
 
-// The four mixed-precipitation types: fully wired, valued as agreed 2026-11-15.
+// The mixed-precipitation types: fully wired, valued as agreed 2026-11-15 (Sleet-Slush Mix 2026-11-30).
 window.__snowTests.push((t, approx) => {
   MIX_TYPES.forEach(m => {
     t(m + ' is offered and labelled', PRECIP_TYPES.includes(m) && !!PRECIP_LABELS[m] && !!PRECIP_ICONS[m] && !!PRECIP_COLORS[m]);
@@ -17894,6 +17898,30 @@ window.__snowTests.push((t, approx) => {
   t('a rain mix alone starts a cozy war', getCozyWar({ phases: [{ type: 'rainsnow', amount: 4 }], lat: 36.15 }) !== null);
   t('a rain mix is still scored as winter weather', !isRainOnly([{ type: 'rainsnow', amount: 4 }]));
   t('Yooper names the mixes', YOOP.withLang('yooper', () => YOOP.L('Rain-Sleet-Snow Mix')) !== 'Rain-Sleet-Snow Mix');
+});
+
+// Sleet-Slush Mix (added 2026-11-30): impact 1.5 × snowball snow and packability 0.22 are
+// Jill's; the rest sits between sleet and slush.
+window.__snowTests.push((t, approx) => {
+  t('sleet-slush is a mix of sleet and slush', MIX_TYPES.includes('sleetslush')
+    && MIX_PARTS.sleetslush.sleet === 0.5 && MIX_PARTS.sleetslush.slush === 0.5);
+  t('sleet-slush is labelled Sleet-Slush Mix', PRECIP_LABELS.sleetslush === 'Sleet-Slush Mix');
+  t('sleet-slush impact is 1.5 × snowball snow', approx(PRECIP_MULTIPLIERS.sleetslush, 1.5 * PRECIP_MULTIPLIERS.snowball));
+  t('sleet-slush packability 0.22', PACKABILITY.sleetslush === 0.22);
+  t('sleet-slush depth, melt clock and temp hint', SWE_RATIO.sleetslush === 4 && MELT_CLOCK.sleetslush === 0.7 && PHASE_TEMP_BIAS.sleetslush === 4);
+  t('sleet-slush wets the roads for flash freeze', FLASH_WET_TYPES.includes('sleetslush'));
+  t('sleet-slush counts as snowy through its slush half', SNOWY_MIXES.includes('sleetslush')
+    && ['rainsnow', 'sleetsnow', 'rainsleetsnow'].every(m => SNOWY_MIXES.includes(m)) && !SNOWY_MIXES.includes('rainsleet'));
+  t('sleet-slush makes a thin snow-war pack', getSnowWar([{ type: 'sleetslush', amount: 2 }]).packable === roundPrecip(0.44));
+  const city = type => ({ lat: 36.15, lon: -95.99, annualSnow: 9, phases: [{ type, amount: 4 }] });
+  const jan = new Date(2027, 0, 15);
+  t('sleet-slush melts faster than sleet-snow', simulateMelt(city('sleetslush'), jan).meltOutDays < simulateMelt(city('sleetsnow'), jan).meltOutDays);
+  t('sleet-slush brings no cozy war', getCozyWar({ phases: [{ type: 'sleetslush', amount: 4 }], lat: 36.15 }) === null);
+  t('sleet-slush is offered in the phase list', PRECIP_TYPES.includes('sleetslush') && !!PRECIP_ICONS.sleetslush && !!PRECIP_COLORS.sleetslush);
+  const tulsa = phases => ({ name: 'Tulsa, OK', snow: 4, annualSnow: 9, lat: 36.15, lon: -95.99, hasStormTemp: true, stormTemp: 31, windSpeed: 10, phases });
+  t('storm type counts sleet-slush as half sleet, half slush', JSON.stringify(classifyStormType([tulsa([{ type: 'sleetslush', amount: 4 }])]))
+    === JSON.stringify(classifyStormType([tulsa([{ type: 'sleet', amount: 2 }, { type: 'slush', amount: 2 }])])));
+  t('Yooper names sleet-slush', YOOP.withLang('yooper', () => YOOP.L('Sleet-Slush Mix')) === 'Sleet an\' Slush, Da Sloppy Kind');
 });
 
 // FRONT-1 Front mode: a before state, an after state and the hours between. Anchors from the
