@@ -703,7 +703,7 @@
   .war-cz6 { background: #1e1b4b; color: #a5b4fc; }
   .war-cz7 { background: #2a1760; color: #c4b5fd; }
   .war-cz8 { background: #3b0a6e; color: #e9d5ff; box-shadow: inset 0 0 0 1px rgba(233,213,255,0.35); }
-  /* Party Blower War (pb0-pb15 mirror snow w0-w15): fog greys, then party colors through the murk */
+  /* Party Blower War (pb0-pb15: its own 16-step palette): fog greys, then party colors through the murk */
   .war-pb0 { background: #1f2937; color: #6b7280; }
   .war-pb1 { background: #273142; color: #9ca3af; }
   .war-pb2 { background: #2d3a4d; color: #cbd5e1; }
@@ -739,7 +739,7 @@
   .fog-v0 { background: #f1f5f9; color: #0f172a; } .fog-v1 { background: #cbd5e1; color: #0f172a; }
   .fog-v2 { background: #94a3b8; color: #0f172a; } .fog-v3 { background: #475569; color: #e2e8f0; }
   .fog-v4 { background: #1e293b; color: #94a3b8; } .fog-gap { background: transparent; opacity: 0.6; }
-  /* Kite War (kw0-kw15 mirror snow w0-w15): still-air greys, then sky blues, kite colors, storm and beyond */
+  /* Kite War (kw0-kw15: its own 16-step palette): still-air greys, then sky blues, kite colors, storm and beyond */
   .war-kw0 { background: #1f2937; color: #6b7280; }
   .war-kw1 { background: #1e3346; color: #93c5fd; }
   .war-kw2 { background: #1e3a5f; color: #bfdbfe; }
@@ -5458,7 +5458,7 @@ const KITE_WAR_TIERS = [
   { band:2, max:20830, css:'kw9', icon:"🏝️", label:"Barrow Island 1996",
     desc:"On April 10, 1996, Tropical Cyclone Olivia passed over Barrow Island off Western Australia, and an unattended weather station there recorded a gust of 253 mph. The World Meteorological Organization reviewed it for years and confirmed it in 2010 as the fastest wind gust ever measured outside a tornado. No one was at the station to feel it. The war adds 253 to the garage wall, near the top." },
   { band:2, max:25320, css:'kw9', icon:"🌪️", label:"EF5 Tornado",
-    desc:"EF5 is the top of the Enhanced Fujita scale: estimated gusts over 200 mph, strong frame houses lifted off their foundations and swept away, and steel-reinforced concrete badly damaged. Some years in the United States pass without a single one. The only safe places are underground or in a tested safe room. The kite war has no game that can be played in one, and it does not try to have 1." },
+    desc:"EF5 is the top of the Enhanced Fujita scale: estimated gusts over 200 mph, strong frame houses lifted off their foundations and swept away, and steel-reinforced concrete badly damaged. Some years in the United States pass without a single one. The only safe places are underground or in a tested safe room. The kite war has no game that can be played in one, and it does not try to have one." },
   { band:2, max:35080, css:'kw9', icon:"🌪️", label:"Bridge Creek 1999",
     desc:"On May 3, 1999, a tornado tracked about 38 miles across central Oklahoma, through Bridge Creek and Moore and into Oklahoma City. A Doppler on Wheels radar measured winds of about 301 mph near Bridge Creek, the highest ever recorded near the ground at the time. 36 people died in its path. Oklahoma added thousands of storm shelters in the years after, and the war has no entry for that day." },
   { band:2, max:35430, css:'kw10', icon:"🌪️", label:"El Reno 2013",
@@ -12390,7 +12390,7 @@ fogEl('fogGapBtn').addEventListener('click', fogGapOne);
 fogEl('fogGapAllBtn').addEventListener('click', fogGapAll);
 fogEl('fogGapAddAllBtn').addEventListener('click', () => fogGapAdd(fogGapResults.filter(g => g.entry)));
 
-/* ---- Party Blower War Tiers list: 327 rows grouped under the three bands ---- */
+/* ---- Party Blower War Tiers list: 100 rows grouped under the three bands ---- */
 function renderPartyWarList() {
   const list = document.getElementById('partyWarList');
   if (!list) return;
@@ -13594,7 +13594,7 @@ frontEl('frontEntryCard').addEventListener('click', e => {
   if (b) frontSendSnow(frontLastResults[+b.dataset.frontSnow]);
 });
 
-/* ---- Kite War Tiers list: 327 rows grouped under the three bands ---- */
+/* ---- Kite War Tiers list: 90 rows grouped under the three bands ---- */
 function renderKiteWarList() {
   const list = document.getElementById('kiteWarList');
   if (!list) return;
