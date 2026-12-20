@@ -872,7 +872,7 @@
 <div class="container">
   <div style="text-align:right;margin-bottom:-6px"><span id="grandBadge" class="grand-badge" style="display:none" title="Beat all five Storm Architect levels">🏅 Grand Architect of Storms</span> <button type="button" id="challengeBtn" class="btn-clear">🏆 Challenge</button> <button type="button" id="holidayToggle" class="btn-clear" data-noyoop aria-pressed="false">🎄 Holiday</button> <button type="button" id="langToggle" class="btn-clear" data-noyoop>🗣️ Yoopanese</button></div>
   <h1 id="appTitle">Snow Event Profile Maker 4.0.0</h1>
-  <p class="subtitle" style="opacity:0.45;font-size:0.78rem;margin-bottom:6px">18054 lines of code</p>
+  <p class="subtitle" style="opacity:0.45;font-size:0.78rem;margin-bottom:6px">18071 lines of code</p>
   <p class="subtitle">Powered by real NOAA RSI methodology with location-based impact scaling</p>
 
   <div class="card">
@@ -2900,8 +2900,18 @@ const EF_SCALE = [
   { ef: 'EF3',     min: 136, minutes: 22, damage: 'Entire stories of well-built houses destroyed; trains overturned; heavy cars lifted and thrown.' },
   { ef: 'EF4',     min: 166, minutes: 32, damage: 'Well-built houses leveled; cars thrown; small missiles generated.' },
   { ef: 'EF5',     min: 201, minutes: 45, damage: 'Strong frame houses swept clean from foundations; high-rise buildings deformed.' },
-  { ef: 'Beyond EF5', min: 322, minutes: 60, damage: 'Beyond any measured tornado: nothing above ground survives the core.' }
+  { ef: 'Beyond EF5', min: 322, minutes: 60, damage: 'Beyond any measured tornado: nothing above ground survives the core.' },
+  // Fiction, at the severe ladder's own thresholds (Supersonic Vortex 767 mph, Atmospheric Tear 5,000 mph).
+  { ef: 'Supersonic Vortex', min: 767, minutes: 480, damage: 'Winds past the speed of sound: a sonic boom rides the funnel and the path is scoured to bedrock.' },
+  { ef: 'Atmospheric Tear', min: 5000, minutes: 4320, damage: 'The air column itself is torn open: nothing in the path survives, the ground included.' }
 ];
+// A tornado's time on the ground in words: minutes up to 2 hours, then hours, then days.
+// short: the timeline's clipped form (45 min, 8 hr, 3 days).
+function tornadoLength(min, short) {
+  if (min >= 2880) return `${Math.round(min / 1440)} days`;
+  if (min >= 120) return short ? `${Math.round(min / 60)} hr` : `${Math.round(min / 60)} hours`;
+  return short ? `${min} min` : `${min} minutes`;
+}
 function tornadoAssessment(mph) {
   let r = EF_SCALE[0];
   EF_SCALE.forEach(x => { if (mph >= x.min) r = x; });
@@ -7420,7 +7430,7 @@ function generateProfile(rsiOverride) {
     detail += ` <span class="impact-alerts">⚠️ ${alertsText}</span>`;
     (c.phases || []).filter(p => p.type === 'tornado').forEach(p => {
       const ef = tornadoAssessment(p.amount);
-      detail += ` <em style="color:#fca5a5">🌪️ ${ef.ef} tornado (${p.amount} mph), on the ground about ${ef.minutes} minutes: ${ef.damage}</em>`;
+      detail += ` <em style="color:#fca5a5">🌪️ ${ef.ef} tornado (${p.amount} mph), on the ground about ${tornadoLength(ef.minutes)}: ${ef.damage}</em>`;
     });
     const wc = windChillF(c.hasStormTemp ? c.stormTemp : null, c.windSpeed);
     const wx = whiteChristmas(c);
@@ -14611,7 +14621,8 @@ function severeTierIndex(x) {
   if (x.tornado) {
     const ef = tornadoAssessment(x.tornado).ef;
     const map = { 'Sub-EF0': 'Strong Storm', EF0: 'Tornado Touchdown', EF1: 'Tornadic Supercell', EF2: 'Significant Tornado',
-      EF3: 'Intense Tornado', EF4: 'Violent Tornado', EF5: 'Incredible Tornado', 'Beyond EF5': 'Beyond EF5' };
+      EF3: 'Intense Tornado', EF4: 'Violent Tornado', EF5: 'Incredible Tornado', 'Beyond EF5': 'Beyond EF5',
+      'Supersonic Vortex': 'Supersonic Vortex', 'Atmospheric Tear': 'Atmospheric Tear' };
     i = Math.max(i, idx(map[ef]));
   }
   const maxWind = Math.max(g, x.tornado || 0);
@@ -14626,7 +14637,7 @@ function severeProducts(x) {
   const g = x.gust || 0, h = x.hail || 0;
   if (x.tornado) {
     const ef = tornadoAssessment(x.tornado).ef;
-    out.push(['EF4', 'EF5', 'Beyond EF5'].includes(ef) ? 'Tornado Emergency' : (ef === 'EF3' ? 'Tornado Warning (PDS)' : 'Tornado Warning'));
+    out.push(['EF4', 'EF5', 'Beyond EF5', 'Supersonic Vortex', 'Atmospheric Tear'].includes(ef) ? 'Tornado Emergency' : (ef === 'EF3' ? 'Tornado Warning (PDS)' : 'Tornado Warning'));
   }
   if (g >= 58 || h >= 1) {
     const tag = (g >= 80 || h >= 2.75) ? ' (Destructive)' : (g >= 70 || h >= 1.75) ? ' (Considerable)' : '';
@@ -14649,7 +14660,7 @@ function severePowerHours(x) {
   if (g >= 100) hrs = 168;
   if (x.tornado) {
     const ef = tornadoAssessment(x.tornado).ef;
-    hrs = Math.max(hrs, { 'Sub-EF0': 4, EF0: 12, EF1: 36, EF2: 96, EF3: 240, EF4: 504, EF5: 1008, 'Beyond EF5': Infinity }[ef]);
+    hrs = Math.max(hrs, { 'Sub-EF0': 4, EF0: 12, EF1: 36, EF2: 96, EF3: 240, EF4: 504, EF5: 1008, 'Beyond EF5': Infinity, 'Supersonic Vortex': Infinity, 'Atmospheric Tear': Infinity }[ef]);
   }
   if ((x.hail || 0) >= 2.75) hrs = Math.max(hrs, 12);
   return hrs;
@@ -14683,7 +14694,7 @@ function evaluateSevereCity(entry) {
   ];
   if (x.rain) timeline.push({ m: 2, label: `Rain begins (${x.rain}″ over ${Math.round(rainMin)} min, ${rate.toFixed(1)}″/hr)` });
   if (x.hail) timeline.push({ m: Math.round(stormMin * 0.3), label: `Hail up to ${x.hail}″` });
-  if (tn) timeline.push({ m: Math.round(stormMin * 0.45), label: `${tn.ef} tornado on the ground ~${tn.minutes} min` });
+  if (tn) timeline.push({ m: Math.round(stormMin * 0.45), label: `${tn.ef} tornado on the ground ~${tornadoLength(tn.minutes, true)}` });
   if (pressure) timeline.push({ m: tn ? Math.round(stormMin * 0.45) : Math.round(stormMin * 0.6), label: `Pressure bottoms at ${entry.lowMb} mb (\u2212${pressure.fall.toFixed(1)} mb over ${pressure.minutes} min)` });
   timeline.push({ m: stormMin, label: 'Storm exits' + (outflow !== null ? `; ${outflow}°F behind it` : '') });
   timeline.sort((a, b) => a.m - b.m);
@@ -14753,7 +14764,7 @@ function severeGenerate() {
 }
 function renderSevereProfile(results) {
   const peak = results.reduce((a, b) => b.tierIndex > a.tierIndex ? b : a);
-  const fmtWhen = w => (w instanceof Date) ? formatTimeline(w) : `+${w} min`;
+  const fmtWhen = w => (w instanceof Date) ? formatTimeline(w) : (w >= 180 ? `+${Math.round(w / 60)} hr` : `+${w} min`);
   const rows = results.map(r => {
     const hazards = [
       r.x.gust ? `\u{1F4A8} ${r.x.gust} mph gust: ${r.windDamage}` : '',
@@ -16978,6 +16989,12 @@ window.__snowTests.push((t) => {
   t('tornado adds no flood depth', rainEquivInches('tornado', 75) === 0);
   t('EF0 at 75 mph', tornadoAssessment(75).ef === 'EF0' && tornadoAssessment(75).minutes === 5);
   t('EF3 at 150 mph', tornadoAssessment(150).ef === 'EF3');
+  t('Beyond EF5 still 60 min at 766 mph', tornadoAssessment(766).ef === 'Beyond EF5' && tornadoAssessment(766).minutes === 60);
+  t('Supersonic Vortex tornado 8 hours', tornadoAssessment(767).ef === 'Supersonic Vortex' && tornadoLength(tornadoAssessment(767).minutes) === '8 hours');
+  t('Atmospheric Tear tornado 3 days', tornadoAssessment(5000).ef === 'Atmospheric Tear' && tornadoLength(tornadoAssessment(5000).minutes) === '3 days');
+  t('EF5 length still in minutes', tornadoLength(45) === '45 minutes' && tornadoLength(45, true) === '45 min');
+  t('Supersonic tornado: tier, emergency, power', (() => { const r = evaluateSevereCity({ n: 'X', temp: 90, tornado: 800 });
+    return r.tier.level === 'Supersonic Vortex' && severeProducts({ tornado: 800 }).includes('Tornado Emergency') && severePowerHours({ tornado: 800 }) === Infinity; })());
   t('60 mph is Storm-Force, not hurricane', getWindLabel(60).label === 'Storm-Force');
   t('95 mph is Cat 1', getWindLabel(95).label === 'Cat 1 Hurricane-Force');
   t('25 mph is Windy', getWindLabel(25).label === 'Windy');
