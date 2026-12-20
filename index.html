@@ -17131,6 +17131,13 @@ window.__snowTests.push((t) => {
     setInputMode(before);
     return shown && document.getElementById('partyWarCard').style.display === 'none';
   })());
+  const Y = (window.YOOPER && window.YOOPER.PARTY_WAR_TIERS) || {};
+  const nums = x => (x.match(/\d+(?:[.,]\d+)*/g) || []).join('|');
+  const missing = P.filter(x => !(Y[x.label] && Y[x.label].label && Y[x.label].desc)).map(x => x.label);
+  t('every party tier has a Yooper entry (' + missing.length + ' missing)', missing.length === 0);
+  t('no stale Yooper party keys', Object.keys(Y).every(k => P.some(x => x.label === k)));
+  t('Yooper party descs keep every number', P.every(x => !Y[x.label] || nums(Y[x.label].desc) === nums(x.desc)));
+  t('party war tier is English in Yooper mode', YOOP.withLang('yooper', () => getPartyWar({ score: 50 })).label === getPartyWar({ score: 50 }).label);
 });
 
 // WD1 Wind mode: score, 45-tier ladder, spec anchors, alerts and impacts
