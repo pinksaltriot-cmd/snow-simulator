@@ -16800,6 +16800,13 @@ window.__snowTests.push((t) => {
     setInputMode(before);
     return shown && document.getElementById('kiteWarCard').style.display === 'none';
   })());
+  const Y = (window.YOOPER && window.YOOPER.KITE_WAR_TIERS) || {};
+  const nums = x => (x.match(/\d+(?:[.,]\d+)*/g) || []).join('|');
+  const missing = K.filter(x => !(Y[x.label] && Y[x.label].label && Y[x.label].desc)).map(x => x.label);
+  t('every kite tier has a Yooper entry (' + missing.length + ' missing)', missing.length === 0);
+  t('no stale Yooper kite keys', Object.keys(Y).every(k => K.some(x => x.label === k)));
+  t('Yooper kite descs keep every number', K.every(x => !Y[x.label] || nums(Y[x.label].desc) === nums(x.desc)));
+  t('kite war tier is English in Yooper mode', YOOP.withLang('yooper', () => getKiteWar({ score: 50 })).label === getKiteWar({ score: 50 }).label);
 });
 
 // FROST-1 Frost and humidity in Detailed Input: frost needs a storm temp and a
