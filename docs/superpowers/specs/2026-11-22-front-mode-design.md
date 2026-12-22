@@ -30,6 +30,7 @@ A new `data-mode="front"` button, placed after Wind.
   - Occluded front (cold-type / warm-type, optional)
   - Stationary front
   - Dryline
+  - Triple point (added 2026-12-22): where the cold front or dryline, warm front and occluded front meet. It takes a cold front's shape leaving the warm sector and a warm front's shape entering it. Lowest pressure, SE → NW wind (E → S entering), supercells with extra lift and spin. The only type whose tornado can pass 200 mph, up to 320 in an extreme setup
 - **Before** the front: temperature (required), humidity or dewpoint, sky
 - **After** the front: temperature (required), humidity or dewpoint, sky
 - Transition time (hours): how long the change takes. For an occluded or stationary front this is how long the front **holds** conditions steady instead.

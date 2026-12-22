@@ -1672,6 +1672,7 @@ window.YOOPER.UI = Object.assign(window.YOOPER.UI || {}, {
  "Occluded front": "Occluded Front",
  "Stationary front": "Stuck Front",
  "Dryline": "Dry Line",
+ "Triple point": "Triple Point, Where Dey All Meet",
  "Change": "What Changed",
  "People Outside": "Folks Outside",
  "Pipes & Plants": "Pipes an' Gardens",

@@ -872,7 +872,7 @@
 <div class="container">
   <div style="text-align:right;margin-bottom:-6px"><span id="grandBadge" class="grand-badge" style="display:none" title="Beat all five Storm Architect levels">🏅 Grand Architect of Storms</span> <button type="button" id="challengeBtn" class="btn-clear">🏆 Challenge</button> <button type="button" id="holidayToggle" class="btn-clear" data-noyoop aria-pressed="false">🎄 Holiday</button> <button type="button" id="langToggle" class="btn-clear" data-noyoop>🗣️ Yoopanese</button></div>
   <h1 id="appTitle">Snow Event Profile Maker 4.0.0</h1>
-  <p class="subtitle" style="opacity:0.45;font-size:0.78rem;margin-bottom:6px">17146 lines of code</p>
+  <p class="subtitle" style="opacity:0.45;font-size:0.78rem;margin-bottom:6px">17177 lines of code</p>
   <p class="subtitle">Powered by real NOAA RSI methodology with location-based impact scaling</p>
 
   <div class="card">
@@ -1490,7 +1490,7 @@
         <div class="autocomplete-list" id="frontAcList"></div>
       </div>
       <div class="heat-num"><label for="frontType">Front type</label>
-        <select id="frontType"><option value="cold">Cold front</option><option value="arctic">Arctic front</option><option value="backdoor">Backdoor cold front</option><option value="warm">Warm front</option><option value="occluded">Occluded front</option><option value="stationary">Stationary front</option><option value="dryline">Dryline</option></select></div>
+        <select id="frontType"><option value="cold">Cold front</option><option value="arctic">Arctic front</option><option value="backdoor">Backdoor cold front</option><option value="warm">Warm front</option><option value="occluded">Occluded front</option><option value="stationary">Stationary front</option><option value="dryline">Dryline</option><option value="triple">Triple point</option></select></div>
       <div class="heat-num"><label for="frontHours">Transition (h) <span class="heat-opt">held, for occluded / stationary</span></label><input type="number" id="frontHours" placeholder="6" min="0.25" step="0.25"></div>
       <div class="heat-num"><label for="frontStart">Front arrives <span class="heat-opt">date sets the normals</span></label><input type="datetime-local" id="frontStart" style="max-width:220px;color-scheme:dark"></div>
     </div>
@@ -12986,8 +12986,16 @@ const FRONT_TYPES = {
   warm:       { label: 'Warm front',          mult: 0.95, wind: 0.6, dirs: ['SE', 'SW'], warmSide: 'after',  spread: 5 },
   occluded:   { label: 'Occluded front',      mult: 1.0,  wind: 1.1, dirs: ['SE', 'NW'], warmSide: 'before', spread: 3, held: true },
   stationary: { label: 'Stationary front',    mult: 0.9,  wind: 0.3, dirs: ['E', 'E'],   warmSide: 'warmer', spread: 5, held: true },
-  dryline:    { label: 'Dryline',             mult: 0.95, wind: 1.0, dirs: ['SE', 'SW'], warmSide: 'before', spread: 35 }
+  dryline:    { label: 'Dryline',             mult: 0.95, wind: 1.0, dirs: ['SE', 'SW'], warmSide: 'before', spread: 35 },
+  triple:     { label: 'Triple point',        mult: 1.1,  wind: 1.2, dirs: ['SE', 'NW'], dirsUp: ['E', 'S'], warmSide: 'warmer', spread: 8 }
 };
+/* A triple point is where the cold front (or dryline), warm front and occluded front meet.
+   A city crosses it out of the warm sector (a cold-front passage) or into it (a warm-front
+   passage), so it borrows that front's shape. Every other type is its own shape. */
+function frontShape(x) {
+  if (x.type !== 'triple') return x.type;
+  return x.after.t >= x.before.t ? 'warm' : 'cold';
+}
 const FRONT_COLD_TYPES = ['cold', 'arctic', 'backdoor'];
 const FRONT_DIR_DEG = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
 function frontType(type) { return FRONT_TYPES[type] ? type : 'cold'; }
@@ -13025,13 +13033,14 @@ function frontWind(x) {
   const T = FRONT_TYPES[x.type], o = x.over;
   const dT = Math.abs(x.after.t - x.before.t), rate = dT / Math.max(0.25, x.hours);
   const wk = T.wind;
-  const bDir = o.dirBefore || T.dirs[0], aDir = o.dirAfter || T.dirs[1];
+  const shape = frontShape(x), dirs = T.dirsUp && shape === 'warm' ? T.dirsUp : T.dirs;
+  const bDir = o.dirBefore || dirs[0], aDir = o.dirAfter || dirs[1];
   const bSust = frontNum(o.windBefore) !== null ? o.windBefore : Math.round(x.type === 'stationary' ? 5 : 8 + 0.1 * dT * wk);
   const aSust = frontNum(o.windAfter) !== null ? o.windAfter
     : Math.round(x.type === 'stationary' ? 5 : Math.min(35, 6 + 0.25 * dT * wk + rate * wk));
   const aGust = frontNum(o.gustAfter) !== null ? Math.max(o.gustAfter, aSust) : Math.round(Math.min(65, aSust * 1.5 + 2 * rate * wk));
   // Cold-type fronts spike at passage; warm and held fronts peak at their after wind.
-  const peak = FRONT_COLD_TYPES.includes(x.type) || x.type === 'dryline' ? Math.round(aGust * 1.15) : aGust;
+  const peak = FRONT_COLD_TYPES.includes(shape) || shape === 'dryline' ? Math.round(aGust * 1.15) : aGust;
   let shift = (FRONT_DIR_DEG[aDir] - FRONT_DIR_DEG[bDir] + 360) % 360;
   const veer = shift <= 180;
   if (!veer) shift = 360 - shift;
@@ -13047,9 +13056,10 @@ function frontPressure(x) {
     warm:       () => { const b = 1016, m = b - (2 + 0.1 * dT); return [b, m, m + 0.5]; },
     occluded:   () => { const b = 1006, m = b - (4 + 0.3 * H); return [b, m, m + 3]; },
     stationary: () => [1014, 1013.5, 1014],
-    dryline:    () => [1006, 1004, 1005]
+    dryline:    () => [1006, 1004, 1005],
+    triple:     () => { const b = 1004, m = b - (4 + 0.1 * dT); return [b, m, frontShape(x) === 'warm' ? m + 1 : m + 0.25 * dT]; }
   }[x.type]();
-  const DIP = { cold: 1, arctic: 1, backdoor: 0.5, warm: 0, occluded: 2, stationary: 0.5, dryline: 1 };
+  const DIP = { cold: 1, arctic: 1, backdoor: 0.5, warm: 0, occluded: 2, stationary: 0.5, dryline: 1, triple: 2 };
   const before = frontNum(o.pBefore) !== null ? o.pBefore : typical[0];
   const after = frontNum(o.pAfter) !== null ? o.pAfter : typical[2];
   const min = (frontNum(o.pBefore) !== null || frontNum(o.pAfter) !== null)
@@ -13146,22 +13156,22 @@ function frontDewFrac(type, h, H) {
   return frontFrac(type, h, H);
 }
 function frontTrace(r) {
-  const H = r.hours, out = [];
+  const H = r.hours, out = [], shape = frontShape(r);
   const last = Math.ceil(H) + 2;
   const startH = r.start ? r.start.getHours() : 12;
   for (let h = -1; h <= last; h++) {
-    const f = frontFrac(r.type, h, H), fd = frontDewFrac(r.type, h, H);
+    const f = frontFrac(shape, h, H), fd = frontDewFrac(shape, h, H);
     const t = r.before.t + (r.after.t - r.before.t) * f;
     const dew = Math.min(t, r.before.dew + (r.after.dew - r.before.dew) * fd);
     const atPassage = h >= 0 && h < 1;
-    const cold = FRONT_COLD_TYPES.includes(r.type) || r.type === 'dryline';
+    const cold = FRONT_COLD_TYPES.includes(shape) || shape === 'dryline';
     const sust = h < 0 ? r.wind.before.sust : r.wind.before.sust + (r.wind.after.sust - r.wind.before.sust) * Math.max(f, cold ? 1 : 0);
     const gust = atPassage && cold ? r.wind.peak : h < 0 ? Math.round(r.wind.before.sust * 1.3) : Math.round(Math.max(sust, r.wind.after.gust * (cold ? 1 : f)));
     const dir = h < 0 || (cold ? h < 0 : f < 0.5) ? r.wind.before.dir : r.wind.after.dir;
     const P = r.pressure;
     let p;
-    if (r.type === 'occluded') p = h < 0 ? P.before : h <= H / 2 ? P.before + (P.min - P.before) * (h / (H / 2)) : P.min + (P.after - P.min) * Math.min(1, (h - H / 2) / (H / 2));
-    else if (r.type === 'warm') p = h < 0 ? P.before : h <= H ? P.before + (P.min - P.before) * f : P.after;
+    if (shape === 'occluded') p = h < 0 ? P.before : h <= H / 2 ? P.before + (P.min - P.before) * (h / (H / 2)) : P.min + (P.after - P.min) * Math.min(1, (h - H / 2) / (H / 2));
+    else if (shape === 'warm') p = h < 0 ? P.before : h <= H ? P.before + (P.min - P.before) * f : P.after;
     else p = h < 0 ? P.before : h === 0 ? P.min : P.min + (P.after - P.min) * f;
     out.push({ h, clock: ((startH + h) % 24 + 24) % 24, t: Math.round(t), dew: Math.round(dew),
       sust: Math.round(sust), gust: Math.max(Math.round(sust), gust), dir, p: Math.round(p * 10) / 10 });
@@ -13171,9 +13181,10 @@ function frontTrace(r) {
 
 /* ---- Severe weather card: when the warm sector can fire storms, values to enter in
    Severe Storm mode, field for field. Moisture (dewpoint), heat, season and the front's
-   lift build an instability number; the front type sets the storm mode. */
+   lift build an instability number; the front type sets the storm mode. A triple point adds
+   lift and low-level spin where the fronts meet, so it is the likeliest tornado spot. */
 const FRONT_STORM_MODE = {
-  warm: 'supercell', dryline: 'supercell',
+  warm: 'supercell', dryline: 'supercell', triple: 'supercell',
   cold: 'squall', arctic: 'squall', backdoor: 'squall', occluded: 'squall',
   stationary: 'training'
 };
@@ -13189,12 +13200,16 @@ function frontSevere(r) {
   if (w.dew < 55) return { ok: false, reason: `Too dry: the warm-sector dewpoint is ${Math.round(w.dew)}°F, and storms need about 55°F or more.` };
   if (w.t < 65) return { ok: false, reason: `Too cool: the warm sector only reaches ${Math.round(w.t)}°F, and storms need about 65°F or more.` };
   const dT = Math.abs(r.after.t - r.before.t), rate = dT / Math.max(0.25, r.hours);
-  const I = (w.dew - 55) / 10 + (w.t - 65) / 25 + frontSeasonK(r.start) + 0.5 * (dT / 30 + rate / 10);
+  const I = (w.dew - 55) / 10 + (w.t - 65) / 25 + frontSeasonK(r.start) + 0.5 * (dT / 30 + rate / 10)
+    + (r.type === 'triple' ? 0.75 : 0);
   const mode = FRONT_STORM_MODE[r.type];
   let gust, hail, rain, rainMin, tornado = null, drop, fallMin;
   if (mode === 'supercell') {
     gust = 45 + 8 * I; hail = 0.5 + 0.4 * I; rain = 0.5 + 0.2 * I; rainMin = 30;
     if (I >= 2) tornado = Math.min(200, 65 + 20 * (I - 2));
+    // Only a triple point can pass 200 mph: past instability 4 it climbs steeply into EF5,
+    // up to about the strongest wind ever measured (321 mph, Bridge Creek-Moore 1999).
+    if (r.type === 'triple' && I > 4) tornado = Math.min(320, 65 + 20 * (I - 2) + 33 * (I - 4) * (I - 4));
     drop = 2 + 0.3 * I; fallMin = 40;
   } else if (mode === 'squall') {
     gust = 55 + 8 * I; hail = 0.25 + 0.25 * I; rain = 0.4 + 0.15 * I; rainMin = 20;
@@ -13205,8 +13220,9 @@ function frontSevere(r) {
     drop = 1 + 0.3 * I; fallMin = 60;
   }
   // Storms fire in the warm sector: behind a warm front, ahead of everything else.
-  const startMb = Math.round((r.type === 'warm' ? r.pressure.after : r.pressure.before) * 10) / 10;
-  const arrives = r.start ? new Date(r.start.getTime() + (r.type === 'warm' ? r.hours : 0) * 3600000) : null;
+  const warmBehind = frontShape(r) === 'warm';
+  const startMb = Math.round((warmBehind ? r.pressure.after : r.pressure.before) * 10) / 10;
+  const arrives = r.start ? new Date(r.start.getTime() + (warmBehind ? r.hours : 0) * 3600000) : null;
   return { ok: true, mode, label: FRONT_STORM_LABEL[mode], I,
     temp: Math.round(w.t), dew: Math.round(w.dew), gust: Math.round(gust),
     hail: Math.max(0.25, frontRound(Math.min(6, hail), 0.25)), rain: Math.round(rain * 10) / 10, rainMin,
@@ -13221,7 +13237,7 @@ function frontSevere(r) {
    of a winter warm front the warm air overruns aloft first (snow -> sleet -> freezing
    rain -> rain). Snow type follows the snow-type rule: Snowball by default, Powder only
    under 20°F. */
-const FRONT_QPF_K = { cold: 0.03, arctic: 0.025, backdoor: 0.015, warm: 0.04, occluded: 0.045, stationary: 0.04, dryline: 0.01 };
+const FRONT_QPF_K = { cold: 0.03, arctic: 0.025, backdoor: 0.015, warm: 0.04, occluded: 0.045, stationary: 0.04, dryline: 0.01, triple: 0.045 };
 function frontPrecipType(Ts, t850, rate) {
   if (t850 > 1.5) {   // a real warm layer aloft
     // A modest warm layer only half-melts the flakes, and they refreeze as sleet; a strong
@@ -13247,8 +13263,8 @@ function frontSnow(r) {
   if (c.t > 38) return { ok: false, reason: `Too warm: the cold side only gets down to ${Math.round(c.t)}°F.` };
   if (c.rh < 70) return { ok: false, reason: `No precipitation expected: the cold air is dry (${Math.round(c.rh)}% humidity).` };
   if (w.dew < 10) return { ok: false, reason: `No precipitation expected: there's no moisture to work with (dewpoint ${Math.round(w.dew)}°F).` };
-  const T = r.type, H = r.hours;
-  const qpfH = FRONT_QPF_K[T] * Math.min(1.2, Math.max(0.05, (w.dew - 15) / 40));
+  const T = frontShape(r), H = r.hours;
+  const qpfH = FRONT_QPF_K[r.type] * Math.min(1.2, Math.max(0.05, (w.dew - 15) / 40));
   const warmNose = T === 'warm' && w.t >= 40;
   const c850 = r.t850 !== null ? r.t850 : front850(c.t, false);
   const w850 = warmNose ? front850(w.t, true) : front850(w.t, false);
@@ -13276,7 +13292,7 @@ function frontSnow(r) {
   const snowy = ['snowball', 'powder'];
   let thunder = null;
   if ((T === 'arctic' || T === 'cold') && rate >= 4 && c850 <= -8 && w.dew >= 30) thunder = { where: 'first', n: 1, why: 'a sharp front with very cold air aloft' };
-  else if (T === 'occluded' && r.pressure.min <= 1000 && c.rh >= 90 && c.t <= 32) thunder = { where: 'middle', n: 2, why: 'a deep low wrapping moisture into the cold air' };
+  else if ((T === 'occluded' || r.type === 'triple') && r.pressure.min <= 1000 && c.rh >= 90 && c.t <= 32) thunder = { where: 'middle', n: 2, why: 'a deep low wrapping moisture into the cold air' };
   else if (T === 'warm' && warmNose && w850 >= 2 && w.dew >= 40 && c.t <= 32) thunder = { where: 'first', n: 1, why: 'elevated storms riding over the cold air' };
   let peakRate = null;
   if (thunder) {
@@ -17077,6 +17093,21 @@ window.__snowTests.push((t, approx) => {
     const r = run({ type, hours: 6, start: new Date(2026, 9, 1), before: { t: 60 }, after: { t: 50 } });
     return r.wind.before.dir && r.wind.after.dir && r.wind.after.sust >= 0 && r.pressure.min <= r.pressure.before && r.trace.length > 6;
   }));
+  const tpDown = { hours: 4, start: new Date(2026, 4, 2, 16), before: { t: 80, dew: 66 }, after: { t: 58, rh: 70 } };
+  const tp = run({ type: 'triple', ...tpDown }), tpDry = run({ type: 'dryline', ...tpDown }), tpCold = run({ type: 'cold', ...tpDown });
+  t('front: a triple point fires supercells with a stronger tornado than a dryline or cold front', tp.severe.ok && tp.severe.mode === 'supercell'
+    && tp.severe.tornado > tpDry.severe.tornado && tp.severe.tornado > (tpCold.severe.tornado || 0));
+  const wild = { hours: 3, start: new Date(2027, 4, 3, 17), before: { t: 90, dew: 75 }, after: { t: 54, rh: 60 } };
+  const wildT = type => run({ type, ...wild }).severe.tornado || 0;
+  t('front: only an extreme triple point passes 200 mph', wildT('triple') > 200 && wildT('triple') <= 320
+    && Object.keys(FRONT_TYPES).every(k => k === 'triple' || wildT(k) <= 200) && tp.severe.tornado < 110);
+  t('front: a triple point sits by the low', tp.pressure.min < tpCold.pressure.min && tp.wind.before.dir === 'SE' && tp.wind.after.dir === 'NW');
+  const tpUp = run({ type: 'triple', hours: 4, start: new Date(2026, 4, 2, 12), before: { t: 58, rh: 80 }, after: { t: 80, dew: 66 } });
+  t('front: crossing a triple point into the warm sector puts the storms at the end', tpUp.severe.ok && tpUp.severe.temp === 80
+    && tpUp.severe.arrives.getHours() === 16 && tpUp.wind.after.dir === 'S' && tpUp.severe.startMb === tpUp.pressure.after);
+  const tpSnow = run({ type: 'triple', hours: 8, start: new Date(2027, 1, 1, 6), before: { t: 48, rh: 95 }, after: { t: 28, rh: 95 } }).snow;
+  t('front: a winter triple point turns rain to snow', tpSnow.ok && tpSnow.phases[0].type === 'rain' && tpSnow.phases.some(p => ['snowball', 'thundersnow'].includes(p.type)));
+  t('Yooper names the Triple Point', YOOP.withLang('yooper', () => YOOP.L('Triple point')) !== 'Triple point');
   t('front: a rapid dry drop gets a Special Weather Statement', run2.alerts.includes('Special Weather Statement (rapid temperature drop)'));
   t('front: Front mode button is after Wind', (() => { const b = [...document.querySelectorAll('.mode-btn')].map(x => x.dataset.mode); return b.indexOf('front') === b.indexOf('wind') + 1; })());
   t('Yooper names the Front tiers', YOOP.withLang('yooper', () => YOOP.L('Front Profile')) !== 'Front Profile');
